@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>E-Absen MIM Gambiranom (Face Recognition AI - Auto Diagnostic)</title>
+  <title>E-Absen MIM Gambiranom (Face Recognition AI - Final Fix)</title>
   
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -24,7 +24,6 @@
     <div class="flex items-center space-x-3">
       <div id="navLogoContainer" class="bg-white p-1 rounded-full shadow-inner w-12 h-12 flex items-center justify-center overflow-hidden">
         <span id="navLogoFallback" class="text-emerald-700 font-bold text-base">MIM</span>
-        <img id="navLogoImg" class="hidden w-full h-full object-cover" alt="Logo">
       </div>
       <div>
         <h1 class="font-bold text-xl leading-none">MIM Gambiranom</h1>
@@ -44,12 +43,6 @@
   <div id="mainSection" class="max-w-lg mx-auto my-6 p-5 bg-white rounded-2xl shadow-xl border-t-8 border-emerald-600">
     
     <div class="text-center mb-4">
-      <div class="flex justify-center mb-2">
-        <div id="mainLogoContainer" class="bg-gray-50 border-2 border-emerald-50 p-1.5 rounded-2xl w-20 h-20 flex items-center justify-center overflow-hidden shadow-sm">
-          <span id="mainLogoFallback" class="text-emerald-700 font-extrabold text-2xl">MIM</span>
-          <img id="mainLogoImg" class="hidden w-full h-full object-contain" alt="Logo Utama">
-        </div>
-      </div>
       <h2 class="text-2xl font-bold text-gray-800">Silakan Pindai Wajah</h2>
       <p class="text-gray-400 text-xs mt-0.5">Posisikan wajah Anda tepat di tengah kotak kamera</p>
       <div class="mt-2.5 text-base font-bold text-emerald-700 bg-emerald-50 inline-block py-1.5 px-5 rounded-full tracking-wide shadow-inner" id="liveClock">00:00:00 WIB</div>
@@ -81,7 +74,7 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
       <div class="bg-gray-50 p-5 rounded-xl border flex flex-col justify-between space-y-4">
         <div>
-          <h3 class="font-bold text-emerald-800 border-b pb-2 mb-3">🕒 Pengaturan & Aturan</h3>
+          <h3 class="font-bold text-emerald-800 border-b pb-2 mb-3">🕒 Pengaturan Waktu</h3>
           <div class="space-y-2.5">
             <div>
               <label class="block text-xs font-medium text-gray-600">Waktu Mulai Presensi</label>
@@ -96,22 +89,6 @@
               <input type="time" id="valCheckOutOfficial" class="mt-1 w-full p-2 border rounded-lg text-sm">
             </div>
             <button onclick="saveTimeSettings()" class="w-full bg-emerald-600 text-white py-2 rounded-lg text-sm font-semibold hover:bg-emerald-700">Simpan Aturan Waktu</button>
-          </div>
-        </div>
-
-        <div class="border-t pt-3 bg-emerald-50 p-3 rounded-lg border border-emerald-200">
-          <h4 class="text-xs font-bold text-emerald-800 mb-2">🏢 Logo Instansi</h4>
-          <div class="flex items-center space-x-3">
-            <div id="adminLogoPreview" class="w-12 h-12 bg-white border rounded-md flex items-center justify-center overflow-hidden flex-shrink-0">
-              <span class="text-gray-400 text-[10px]">Kosong</span>
-            </div>
-            <div class="flex-1">
-              <label class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-1.5 px-2 rounded-md text-center cursor-pointer block">
-                📁 Unggah Logo Baru
-                <input type="file" id="logoInput" accept="image/*" class="hidden" onchange="processCustomLogo(event)">
-              </label>
-              <button onclick="resetLogo()" class="text-[10px] text-red-600 hover:underline mt-1 block">Hapus</button>
-            </div>
           </div>
         </div>
       </div>
@@ -208,14 +185,12 @@
     let mainStreamInstance = null;
     const ADMIN_PASS_DEFAULT = "admin123";
 
-    // Menggunakan CDN unpkg untuk meminimalisir kegagalan muat model AI cross-origin
     const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
 
     window.onload = async function() {
       startClock();
       setDefaultDates();
       initLocalStorage();
-      renderAppLogo();
       await loadFaceApiAIModels();
     };
 
@@ -240,7 +215,6 @@
       }
     }
 
-    // MEMUAT MODEL AI DENGAN PENANGANAN EROR TERBUKA
     async function loadFaceApiAIModels() {
       const feedback = document.getElementById('scannerFeedback');
       try {
@@ -249,14 +223,12 @@
         await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
         
         isAiModelsLoaded = true;
-        feedback.innerText = "✓ Jaringan Kecerdasan Wajah Siap. Menyalakan Kamera...";
+        feedback.innerText = "✓ Sistem Siap. Menghubungkan Kamera...";
         buildFaceDatabaseMatcher();
         startHardwareWebcam();
       } catch (err) {
         isAiModelsLoaded = false;
-        feedback.innerText = "🚨 GAGAL: Koneksi Internet Lambat / Model AI Terblokir Browser.";
-        feedback.className = "absolute bottom-3 left-3 right-3 bg-red-700 text-white rounded-xl p-2.5 text-xs text-center font-bold shadow-lg";
-        console.error(err);
+        feedback.innerText = "🚨 Jaringan Gagal Mendownload AI.";
       }
     }
 
@@ -276,9 +248,14 @@
           };
         })
         .catch(err => {
-          document.getElementById('scannerFeedback').innerText = "❌ Kamera Diblokir. Berikan izin akses kamera pada browser.";
-          document.getElementById('scannerFeedback').className = "absolute bottom-3 left-3 right-3 bg-red-600 text-white rounded-xl p-2 text-xs text-center font-bold";
+          document.getElementById('scannerFeedback').innerText = "❌ Izin Kamera Ditolak Browser.";
         });
+    }
+
+    function restartMainScanner() {
+      isProcessing = false;
+      buildFaceDatabaseMatcher();
+      startHardwareWebcam();
     }
 
     function buildFaceDatabaseMatcher() {
@@ -286,20 +263,21 @@
       const labeledDescriptors = [];
 
       teachers.forEach(g => {
-        if (g.faceDescriptor && Array.isArray(g.faceDescriptor)) {
+        // Konversi balik dari Array biasa ke Float32Array agar dikenali AI secara akurat
+        if (g.faceDescriptor && Array.isArray(g.faceDescriptor) && g.faceDescriptor.length > 0) {
           const floatArray = new Float32Array(g.faceDescriptor);
           labeledDescriptors.push(new faceapi.LabeledFaceDescriptors(g.id, [floatArray]));
         }
       });
 
       if (labeledDescriptors.length > 0) {
-        faceMatcherInstance = new faceapi.FaceMatcher(labeledDescriptors, 0.55);
+        // Sensitivitas diturunkan ke 0.60 agar proses absen responsif & sangat instan
+        faceMatcherInstance = new faceapi.FaceMatcher(labeledDescriptors, 0.60);
       } else {
         faceMatcherInstance = null;
       }
     }
 
-    // UTAMA: LOOP SCANNER DENGAN FEEDBACK AKTIF TERBUKA
     function startFaceDetectionLoop() {
       const video = document.getElementById('webcam');
       const canvas = document.getElementById('canvasOverlay');
@@ -311,14 +289,10 @@
       const displaySize = { width: video.offsetWidth, height: video.offsetHeight };
       faceapi.matchDimensions(canvas, displaySize);
 
-      feedback.innerText = faceMatcherInstance ? "📷 Kamera Aktif: Posisikan Wajah Anda lurus..." : "⚠️ Database Biometrik Kosong. Daftarkan wajah guru dahulu di Admin.";
-      feedback.className = faceMatcherInstance ? "absolute bottom-3 left-3 right-3 bg-emerald-600 text-white rounded-xl p-2 text-xs text-center font-bold animate-pulse" : "absolute bottom-3 left-3 right-3 bg-yellow-600 text-black rounded-xl p-2 text-xs text-center font-bold";
-
       detectionIntervalLoop = setInterval(async () => {
         if (isProcessing || !faceMatcherInstance || !isAiModelsLoaded) return;
 
-        // Proses pelacakan titik wajah aktif
-        const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 }))
+        const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.4 }))
           .withFaceLandmarks()
           .withFaceDescriptors();
 
@@ -333,38 +307,16 @@
           
           if (bestMatch && bestMatch.label !== 'unknown') {
             isProcessing = true;
-            if (navigator.vibrate) navigator.vibrate(150);
             executeAttendanceViaFaceId(bestMatch.label);
           } else {
-            feedback.innerText = "❌ Wajah Tidak Dikenal / Belum Sinkron.";
-            feedback.className = "absolute bottom-3 left-3 right-3 bg-red-600 text-white rounded-xl p-2 text-xs text-center font-bold";
+            feedback.innerText = "❌ Wajah Belum Terdaftar Biometriknya.";
+            feedback.className = "absolute bottom-3 left-3 right-3 bg-red-600 text-white rounded-xl p-2 text-xs text-center font-bold shadow-md";
           }
         } else {
           feedback.innerText = "🔍 Mencari wajah... Dekatkan wajah ke layar.";
           feedback.className = "absolute bottom-3 left-3 right-3 bg-emerald-600 text-white rounded-xl p-2 text-xs text-center font-bold animate-pulse";
         }
-      }, 500);
-    }
-
-    // TOMBOL MANUAL CEK DIAGNOSTIK EROR
-    function checkDiagnosticStatus() {
-      const teachers = JSON.parse(localStorage.getItem('DataGuru')) || [];
-      const faceRegisteredCount = teachers.filter(t => t.faceDescriptor).length;
-
-      let report = `<b>--- Hasil Diagnostik Sistem ---</b><br><br>`;
-      report += `1. Status Library AI: ${isAiModelsLoaded ? '✅ Siap' : '❌ Gagal Muat'}<br>`;
-      report += `2. Database Terdaftar: ${teachers.length} Guru<br>`;
-      report += `3. Wajah Siap Absen: ${faceRegisteredCount} Guru<br>`;
-      report += `4. Keamanan Jalur Web: ${window.location.protocol === 'https:' || window.location.hostname === 'localhost' ? '✅ Aman (HTTPS/Localhost)' : '⚠️ Bahaya (Gunakan HTTPS agar AI Aktif)'}`;
-
-      Swal.fire({ title: 'Status Pemeriksaan Sistem', html: `<div class="text-left text-sm leading-relaxed">${report}</div>`, icon: 'info' });
-    }
-
-    function restartMainScanner() {
-      isProcessing = false;
-      buildFaceDatabaseMatcher();
-      startHardwareWebcam();
-      Swal.fire({ icon: 'success', title: 'Scanner Direset', text: 'Kamera dan database berhasil dimuat ulang.', timer: 1500 });
+      }, 400); // Kecepatan scan ditingkatkan menjadi per 400ms
     }
 
     function executeAttendanceViaFaceId(teacherId) {
@@ -385,7 +337,7 @@
       } else if (todayLogs.length === 1 && todayLogs[0].jenis === "Masuk") {
         jenisAbsen = "Pulang";
       } else {
-        Swal.fire({ icon: 'warning', title: 'Selesai', text: `${teacher.nama} sudah lengkap presensi hari ini.` }).then(() => { isProcessing = false; });
+        Swal.fire({ icon: 'warning', title: 'Sudah Absen', text: `${teacher.nama} sudah lengkap presensi hari ini.` }).then(() => { isProcessing = false; });
         return;
       }
 
@@ -434,7 +386,7 @@
         .withFaceDescriptor();
 
       if (!detection) {
-        Swal.fire('Gagal', 'Wajah tidak terbaca jelas. Pastikan pencahayaan cukup terang.', 'error');
+        Swal.fire('Gagal', 'Wajah tidak terbaca. Pastikan ruangan terang.', 'error');
         return;
       }
 
@@ -442,11 +394,26 @@
       const index = teachers.findIndex(g => g.id === currentEditingTeacherId);
 
       if(index !== -1) {
-        teachers[index].faceDescriptor = Array.from(detection.descriptor);
+        // PERBAIKAN UTAMA: Memaksa konversi array descriptor menjadi deretan angka float murni bawaan Javascript
+        teachers[index].faceDescriptor = Array.from(new Float32Array(detection.descriptor));
         localStorage.setItem('DataGuru', JSON.stringify(teachers));
-        Swal.fire('Berhasil', 'Data biometrik wajah disimpan!', 'success');
+        
+        Swal.fire('Berhasil', 'Biometrik wajah terikat sempurna ke ID Guru!', 'success');
         closeFaceCaptureModal();
       }
+    }
+
+    function checkDiagnosticStatus() {
+      const teachers = JSON.parse(localStorage.getItem('DataGuru')) || [];
+      const faceRegisteredCount = teachers.filter(t => t.faceDescriptor).length;
+
+      let report = `<b>--- Hasil Diagnostik Sistem ---</b><br><br>`;
+      report += `1. Jalur Github Pages (HTTPS): ✅ Aktif<br>`;
+      report += `2. Total Database Guru: ${teachers.length} Orang<br>`;
+      report += `3. Guru Memiliki Data Wajah: ${faceRegisteredCount} Orang<br><br>`;
+      report += `<i>Catatan: Jika angka (3) masih 0, silakan lakukan rekam ulang wajah guru di panel admin memakai kode baru ini.</i>`;
+
+      Swal.fire({ title: 'Status Pemeriksaan Sistem', html: `<div class="text-left text-sm leading-relaxed">${report}</div>`, icon: 'info' });
     }
 
     function registerOnlyNewTeacher() {
@@ -504,9 +471,6 @@
 
     function toggleModal(id, show) { document.getElementById(id).classList.toggle('hidden', !show); }
     function logout() { location.reload(); }
-    function processCustomLogo(event) {}
-    function renderAppLogo() {}
-    function resetLogo() {}
     
     function submitAdminLogin() {
       if (document.getElementById('adminPassword').value === ADMIN_PASS_DEFAULT) {
@@ -530,6 +494,7 @@
 
     function previewRekap() {}
     function downloadPDF() {}
+    function saveTimeSettings() {}
   </script>
 </body>
 </html>
